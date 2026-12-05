@@ -1668,7 +1668,7 @@
       <!-- Tabela de dados -->
       <div class="panel" id="fat-table-panel" style="display:none">
         <div class="panel-header">
-          <span class="panel-title">📒 Dados — Base_de_Dados</span>
+          <span class="panel-title">📒 Dados — BD_Recebimento</span>
           <span class="badge badge-green">● Google Sheets</span>
         </div>
         <div class="panel-body" id="fat-table-wrap"></div>
@@ -1678,7 +1678,7 @@
       <div id="fat-empty" class="fin-placeholder-wrap">
         <div class="fin-ph-icon">📈</div>
         <div class="fin-ph-title">Faturamento Geral</div>
-        <div class="fin-ph-desc">Os dados serão carregados automaticamente via Google Sheets (aba Base_de_Dados)</div>
+        <div class="fin-ph-desc">Os dados serão carregados automaticamente via Google Sheets (aba BD_Recebimento)</div>
         <div class="feature-chips" style="justify-content:center;margin-top:16px">
           <span class="chip">📈 Evolução mensal</span><span class="chip">🍩 Composição por categoria</span>
           <span class="chip">🏆 Melhor mês</span><span class="chip">📊 Média mensal</span>
@@ -2859,7 +2859,7 @@
 // ╚══════════════════════════════════════════════════════════╝
 // URL do Apps Script
 const APPS_SCRIPT_URL     = 'https://script.google.com/macros/s/AKfycbwnEgYr7ga7vG1Kex9hjob3d7Lbe32B2xjzKYeYgGRa6XygNiWCABZAegsEGYvFBhVIkQ/exec';
-const APPS_SCRIPT_FAT_URL = APPS_SCRIPT_URL + '?sheet=Base_de_Dados';
+const APPS_SCRIPT_FAT_URL = APPS_SCRIPT_URL + '?sheet=BD_Recebimento';   // Receita = soma da BD_Recebimento por mês e categoria (a aba Base_de_Dados não é mais usada)
 const APPS_SCRIPT_VND_URL = APPS_SCRIPT_URL + '?sheet=VD_Vendas';
 const APPS_SCRIPT_CAN_URL = APPS_SCRIPT_URL + '?sheet=Cancelamentos';
 const APPS_SCRIPT_PAG_URL = APPS_SCRIPT_URL + '?sheet=BD_Recebimento';
@@ -2875,6 +2875,9 @@ const EST_TABS  = ['estoque','evo','evo-can','evo2'];
 const CHAM_TABS = ['cham-expirados','cham-inadimplencia','cham-oportunidades'];
 
 const MESES_FULL_CNT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+// Posição do mês ignorando acento ('março' e 'marco' são o mesmo mês)
+const _MES_SEM_ACENTO = MESES_FULL_CNT.map(m => m.normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+const _mesOrd = m => _MES_SEM_ACENTO.indexOf(String(m||'').toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
 
 // ╔══════════════════════════════════════════════════════════╗
 //  VARIÁVEIS GLOBAIS
@@ -3640,7 +3643,7 @@ function _geralRenderEvolPeriodos(todos) {
   todos.forEach(r => { if (r.mes && r.ano) set.add(r.ano+'|'+r.mes); });
   const periodos = [...set].sort((a,b) => {
     const [aA,aM]=a.split('|'), [bA,bM]=b.split('|');
-    return aA!==bA ? aA-bA : MESES_FULL_CNT.indexOf(aM)-MESES_FULL_CNT.indexOf(bM);
+    return aA!==bA ? aA-bA : _mesOrd(aM)-_mesOrd(bM);
   });
   if (!periodos.length) return;
 
@@ -3806,12 +3809,13 @@ function geralPopularMeses(todos) {
   // Popular botões de MÊS
   const dadosFiltAno = geralAnoSel ? todos.filter(r => String(r.ano) === geralAnoSel) : todos;
   const mesesSet = new Set(dadosFiltAno.map(r => r.mes).filter(Boolean));
-  const meses = MESES_FULL_CNT.filter(m => mesesSet.has(m));
+  const meses = _MES_SEM_ACENTO.filter(m => mesesSet.has(m));
+  const _mesRotulo = m => { const t = MESES_FULL_CNT[_MES_SEM_ACENTO.indexOf(m)] || m; return t.charAt(0).toUpperCase()+t.slice(1); };
   const mesesEl = document.getElementById('ger-meses-btns');
   if (mesesEl) {
     const todosBtn = `<button class="pf-btn${!geralMesSel?' active':''}" onclick="geralSetMes('')">Todos</button>`;
     mesesEl.innerHTML = todosBtn + meses.map(m =>
-      `<button class="pf-btn${_gNorm(geralMesSel)===m?' active':''}" onclick="geralSetMes('${m}')">${m.charAt(0).toUpperCase()+m.slice(1)}</button>`
+      `<button class="pf-btn${_gNorm(geralMesSel)===m?' active':''}" onclick="geralSetMes('${m}')">${_mesRotulo(m)}</button>`
     ).join('');
   }
 }
@@ -4180,7 +4184,7 @@ function _geralRenderEvolFatPeriodos(todos) {
   if (hint) hint.style.display = 'none';
 
   // Usar pagData filtrado por ano (BD_Recebimento)
-  let pag = pagData || [];
+  let pag = (pagData || []).map(r => ({...r, mes: _gNorm(r.mes)}));
   if (geralAnoSel) pag = pag.filter(r => String(r.ano) === geralAnoSel);
 
   // Agrupar por mês
@@ -4191,7 +4195,7 @@ function _geralRenderEvolFatPeriodos(todos) {
 
   const periodos = [...set].sort((a,b) => {
     const [aA,aM]=a.split('|'), [bA,bM]=b.split('|');
-    return aA!==bA ? aA-bA : MESES_FULL_CNT.indexOf(aM)-MESES_FULL_CNT.indexOf(bM);
+    return aA!==bA ? aA-bA : _mesOrd(aM)-_mesOrd(bM);
   });
   if (!periodos.length) return;
 
@@ -4861,7 +4865,7 @@ const tabMeta = {
   'cham-expirados':     { title:'Expirados',               sub:'Mensais, Trimestrais e Anuais vencidos' },
   'cham-inadimplencia': { title:'Inadimplência',           sub:'Ativos e expirados com pendência financeira' },
   'cham-oportunidades': { title:'Oportunidades',           sub:'Cadastros experimentais e incompletos no site' },
-  'vnd-comparacao':     { title:'Comparação de Períodos',  sub:'Período 1 × Período 2 — vendas, vendedoras, planos e check-ins' },
+  'vnd-comparacao':     { title:'Comparação de Períodos',  sub:'Compare dois períodos (mês ou ano) — vendas, vendedoras, planos e check-ins' },
   'vnd-cancelamentos':  { title:'Cancelamentos',           sub:'Aba Cancelamentos do Google Sheets — período pela data de cancelamento' },
 };
 
@@ -6520,16 +6524,31 @@ async function loadFaturamento(force) {
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const json = await resp.json();
 
-    // O Apps Script pode retornar { ok, rows } com a aba Base_de_Dados
+    // O Apps Script retorna { ok, rows } com a aba BD_Recebimento
     // ou { ok, faturamento: [...] } dependendo da versão
-    const rows = json.rows || json.faturamento || [];
-    if (!rows.length) throw new Error('Base_de_Dados sem dados');
+    const rowsBruto = json.rows || json.faturamento || [];
+    if (!rowsBruto.length) throw new Error('BD_Recebimento sem dados');
+    // BD_Recebimento (Ano | Mês | Categoria Recebimento | Formas | Valor) -> soma por mês e categoria (EVO / TotalPass / WellHub)
+    const _ks = Object.keys(rowsBruto[0] || {});
+    const _fk = pat => _ks.find(k => pat.test(String(k).trim())) || '';
+    const kA = _fk(/^ano$/i), kM = _fk(/^m[eê]s$/i), kC = _fk(/categoria/i), kV = _fk(/valor/i);
+    const _agg = {};
+    rowsBruto.forEach(r => {
+      const ano = String(r[kA] || '').trim(), mes = String(r[kM] || '').trim().toLowerCase();
+      let cat = String(r[kC] || '').trim();
+      if (/^total\s*pass$/i.test(cat)) cat = 'TotalPass'; else if (/^well\s*hub$/i.test(cat)) cat = 'WellHub';
+      const v = pagPV2(r[kV]);
+      if (!ano || !mes || !cat || !(v > 0)) return;
+      const k = ano + '|' + mes + '|' + cat; _agg[k] = (_agg[k] || 0) + v;
+    });
+    const rows = Object.entries(_agg).map(([k, v]) => { const [Ano, Mes, Sistema] = k.split('|'); return {Ano, 'Mês': Mes, Sistema, Valor: v}; });
+    if (!rows.length) throw new Error('BD_Recebimento sem valores maiores que zero');
 
     fatData   = rows;
     fatLoaded=true; window._kaizFatOk=true; kzStatusUpdate('kzs-fat','done','ok'); _kaizCheckLoaded();
     if(document.getElementById('tab-fin-lucro')?.classList.contains('active')) renderLucro();
     if(document.getElementById('tab-vnd-geral')?.classList.contains('active')) geralRender();
-    document.getElementById('fat-sub').textContent   = `Base_de_Dados · ${rows.length} registros`;
+    document.getElementById('fat-sub').textContent   = `BD_Recebimento · ${rows.length} registros (mês × categoria)`;
     document.getElementById('fat-badge').style.display='inline-block';
     document.getElementById('fat-empty').style.display='none';
 
@@ -6541,7 +6560,7 @@ async function loadFaturamento(force) {
     console.error('[Faturamento]', err);
     document.getElementById('fat-sub').textContent = 'Erro ao carregar — verifique o Apps Script';
     document.getElementById('fat-empty').querySelector('.fin-ph-desc').textContent =
-      'Erro: ' + err.message + ' — Atualize o Apps Script para expor a aba Base_de_Dados (veja instruções abaixo)';
+      'Erro: ' + err.message + ' — confira se o Apps Script expõe a aba BD_Recebimento';
     toast('Erro ao carregar Faturamento: ' + err.message, '❌');
   }
 }
@@ -6959,14 +6978,14 @@ function geralPDFPreview() {
     const todos = geralGetTodos();
     const setMeses = new Set();
     todos.forEach(r => r.mes && setMeses.add(r.mes));
-    (fatData||[]).forEach(r => { const mm = (r['Mês']||'').trim().toLowerCase(); if(mm) setMeses.add(mm); });
-    const meses = [...setMeses].sort((a,b) => MESES_FULL_CNT.indexOf(a)-MESES_FULL_CNT.indexOf(b));
+    (fatData||[]).forEach(r => { const mm = _gNorm(r['Mês']||''); if(mm) setMeses.add(mm); });
+    const meses = [...setMeses].sort((a,b) => _mesOrd(a)-_mesOrd(b));
     const atual = geralMesSel.toLowerCase();
     meses.forEach(m => {
       if (m === atual) return; // não oferecer o próprio mês selecionado
       const opt = document.createElement('option');
       opt.value = m;
-      opt.textContent = m.charAt(0).toUpperCase() + m.slice(1);
+      { const t = MESES_FULL_CNT[_mesOrd(m)] || m; opt.textContent = t.charAt(0).toUpperCase() + t.slice(1); }
       sel.appendChild(opt);
     });
   }
@@ -8359,7 +8378,7 @@ function renderLucro() {
                      'julho','agosto','setembro','outubro','novembro','dezembro'];
   const n = v => parseFloat(String(v||'0').replace(',','.')) || 0;
 
-  // ── Receita por mês (de fatData — Base_de_Dados) ──────────────────────
+  // ── Receita por mês (de fatData — BD_Recebimento) ──────────────────────
   const recMesMap = {};
   fatData.forEach(r => {
     const mesIdx = MESES_ORD.indexOf(String(r['Mês']||'').toLowerCase());
@@ -8946,7 +8965,10 @@ let _cmpUltimo = null, cmpChart1 = null, cmpChart2 = null;
 
 function _cmpEl(id) { return document.getElementById(id); }
 function _cmpP(n) { return { ano: (_cmpEl('cmp-p' + n + '-ano') || {}).value || '', mes: (_cmpEl('cmp-p' + n + '-mes') || {}).value || '' }; }
-function _cmpLabel(p) { return p.mes ? _cap(p.mes) + '/' + p.ano : p.ano + ' (ano todo)'; }
+function _cmpMesNome(m) { const t = MESES_FULL_CNT[_mesOrd(m)] || String(m || ''); return t.charAt(0).toUpperCase() + t.slice(1); }
+function _cmpLabel(p) { return p.mes ? _cmpMesNome(p.mes) + '/' + p.ano : p.ano + ' (ano todo)'; }
+const CMP_COR = { 1: '#1e6fe8', 2: '#7c3aed' };   // período 1 = azul, período 2 = roxo (iguais aos gráficos)
+const _cmpChip = (txt, n) => `<span style="display:inline-block;padding:2px 9px;border-radius:99px;background:${CMP_COR[n]}1f;color:${CMP_COR[n]};border:1px solid ${CMP_COR[n]}66;font-weight:800;text-transform:none;letter-spacing:0;white-space:nowrap">${_esc(txt)}</span>`;
 function _cmpMatch(r, p) { return String(r.ano) === p.ano && (!p.mes || _gNorm(r.mes) === _gNorm(p.mes)); }
 
 function _cmpAnosMeses() {
@@ -9067,7 +9089,9 @@ function cmpExecutar(silencioso) {
   if (!vndLoaded) { toast('Aguarde o carregamento dos dados de vendas', '⏳'); return; }
   const A = _cmpMetricas(p1), B = _cmpMetricas(p2);
   if (!A.total && !B.total && !A.canQ && !B.canQ) { toast('Sem dados nos dois períodos selecionados', '⚠️'); return; }
-  const L1 = _cmpLabel(p1), L2 = _cmpLabel(p2);
+  let L1 = _cmpLabel(p1), L2 = _cmpLabel(p2);
+  if (L1 === L2) { L1 += ' (1º)'; L2 += ' (2º)'; }          // mesmo período nos dois lados: evita rótulos iguais
+  const K1 = _cmpChip(L1, 1), K2 = _cmpChip(L2, 2);
   const th = 'padding:8px 12px;font-size:10px;font-weight:700;color:var(--text-light);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap';
   const td = 'padding:8px 12px;font-size:12px;border-bottom:1px solid var(--border)';
   const R = fmtBRL, N = _fmtInt;
@@ -9083,8 +9107,8 @@ function cmpExecutar(silencioso) {
   linhas.push(['🏋️ Check-ins (agregadores)', A.checkinsTotal, B.checkinsTotal, N]);
   linhas.push(['📉 Cancelamentos (qtd)', A.canQ, B.canQ, N, 1]);
   const tabKpi = `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>
-    <th style="${th};text-align:left">Indicador</th><th style="${th};text-align:right;color:#1e6fe8">${L1}</th>
-    <th style="${th};text-align:right;color:#7c3aed">${L2}</th><th style="${th};text-align:right">Variação P2 × P1</th></tr></thead><tbody>${
+    <th style="${th};text-align:left">Indicador</th><th style="${th};text-align:right">${K1}</th>
+    <th style="${th};text-align:right">${K2}</th><th style="${th};text-align:right">Variação ${K2} × ${K1}</th></tr></thead><tbody>${
     linhas.map(([n, a, b, f, inv]) => `<tr><td style="${td};font-weight:600">${n}</td><td style="${td};text-align:right">${f(a)}</td>
       <td style="${td};text-align:right">${f(b)}</td><td style="${td};text-align:right">${_cmpBadge(a, b, inv)}</td></tr>`).join('')
   }</tbody></table></div>`;
@@ -9096,8 +9120,8 @@ function cmpExecutar(silencioso) {
   const nomes = [...new Set([...Object.keys(A.vend), ...Object.keys(B.vend)])].sort((x, y) => ((B.vend[y] || {}).fat || 0) - ((B.vend[x] || {}).fat || 0) || ((A.vend[y] || {}).fat || 0) - ((A.vend[x] || {}).fat || 0));
   const med = (rk, nome) => rk[nome] === undefined ? '—' : (medals[rk[nome]] || (rk[nome] + 1) + 'º');
   const tabVend = nomes.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>
-    <th style="${th};text-align:left">Vendedora</th><th style="${th};text-align:center">Pos. P1</th><th style="${th};text-align:right">Fat. P1</th><th style="${th};text-align:right">Qtd P1</th>
-    <th style="${th};text-align:center">Pos. P2</th><th style="${th};text-align:right">Fat. P2</th><th style="${th};text-align:right">Qtd P2</th><th style="${th};text-align:right">Variação fat.</th></tr></thead><tbody>${
+    <th style="${th};text-align:left">Vendedora</th><th style="${th};text-align:center">Pos. ${K1}</th><th style="${th};text-align:right">Fat. ${K1}</th><th style="${th};text-align:right">Qtd ${K1}</th>
+    <th style="${th};text-align:center">Pos. ${K2}</th><th style="${th};text-align:right">Fat. ${K2}</th><th style="${th};text-align:right">Qtd ${K2}</th><th style="${th};text-align:right">Variação fat.</th></tr></thead><tbody>${
     nomes.map(n => { const a = A.vend[n] || { fat: 0, qtd: 0 }, b = B.vend[n] || { fat: 0, qtd: 0 };
       return `<tr><td style="${td};font-weight:600">${_esc(n)}</td><td style="${td};text-align:center;font-size:14px">${med(r1, n)}</td><td style="${td};text-align:right">${R(a.fat)}</td><td style="${td};text-align:right">${a.qtd}</td>
       <td style="${td};text-align:center;font-size:14px">${med(r2, n)}</td><td style="${td};text-align:right">${R(b.fat)}</td><td style="${td};text-align:right">${b.qtd}</td><td style="${td};text-align:right">${_cmpBadge(a.fat, b.fat)}</td></tr>`; }).join('')
@@ -9107,13 +9131,13 @@ function cmpExecutar(silencioso) {
   const pn = [...new Set([...Object.keys(A.planos), ...Object.keys(B.planos)])]
     .sort((x, y) => ((B.planos[y] || {}).qtd || 0) - ((B.planos[x] || {}).qtd || 0) || ((A.planos[y] || {}).qtd || 0) - ((A.planos[x] || {}).qtd || 0)).slice(0, 12);
   const tabPlan = pn.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>
-    <th style="${th};text-align:left">Plano</th><th style="${th};text-align:right">Qtd P1</th><th style="${th};text-align:right">Qtd P2</th><th style="${th};text-align:right">Variação</th></tr></thead><tbody>${
+    <th style="${th};text-align:left">Plano</th><th style="${th};text-align:right">Qtd ${K1}</th><th style="${th};text-align:right">Qtd ${K2}</th><th style="${th};text-align:right">Variação</th></tr></thead><tbody>${
     pn.map(n => { const a = (A.planos[n] || {}).qtd || 0, b = (B.planos[n] || {}).qtd || 0;
       return `<tr><td style="${td}">${_esc(n)}</td><td style="${td};text-align:right">${a}</td><td style="${td};text-align:right">${b}</td><td style="${td};text-align:right">${_cmpBadge(a, b)}</td></tr>`; }).join('')
   }</tbody></table></div>` : '<div style="padding:12px;font-size:12px;color:var(--text-light)">Sem contratos nos períodos.</div>';
   const ag = [...new Set([...Object.keys(A.checkins), ...Object.keys(B.checkins)])].sort();
   const tabChk = ag.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>
-    <th style="${th};text-align:left">Agregador</th><th style="${th};text-align:right">P1</th><th style="${th};text-align:right">P2</th><th style="${th};text-align:right">Variação</th></tr></thead><tbody>${
+    <th style="${th};text-align:left">Agregador</th><th style="${th};text-align:right">${K1}</th><th style="${th};text-align:right">${K2}</th><th style="${th};text-align:right">Variação</th></tr></thead><tbody>${
     ag.map(n => { const a = A.checkins[n] || 0, b = B.checkins[n] || 0;
       return `<tr><td style="${td};font-weight:600">${_esc(n)}</td><td style="${td};text-align:right">${N(a)}</td><td style="${td};text-align:right">${N(b)}</td><td style="${td};text-align:right">${_cmpBadge(a, b)}</td></tr>`; }).join('')
   }</tbody></table></div>` : '<div style="padding:12px;font-size:12px;color:var(--text-light)">Sem check-ins nos períodos (aba Agregadores).</div>';
@@ -9154,13 +9178,14 @@ function cmpExecutar(silencioso) {
 
   const btn = (fn, txt) => `<button class="btn btn-secondary" onclick="${fn}()" style="padding:5px 12px;font-size:11px">${txt}</button>`;
   const panel = (t, body, extra, acao) => `<div class="panel" style="margin-bottom:16px"><div class="panel-header"><span class="panel-title">${t}</span>${acao || ''}</div><div class="panel-body" style="${extra || 'padding:0'}">${body}</div></div>`;
-  const resumoHtml = `<ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.75">${ex.map(([t, x]) => `<li><b>${t}:</b> ${_esc(x)}</li>`).join('')}</ul>` +
-    (ressalvas.length ? `<div style="margin-top:10px;padding:8px 12px;border-left:4px solid #f59e0b;background:rgba(245,158,11,.1);border-radius:6px;font-size:12px">⚠️ ${ressalvas.map(_esc).join('<br>⚠️ ')}</div>` : '') +
+  const dest = h => h.split(_esc(L1)).join(K1).split(_esc(L2)).join(K2);
+  const resumoHtml = `<ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.75">${ex.map(([t, x]) => `<li><b>${t}:</b> ${dest(_esc(x))}</li>`).join('')}</ul>` +
+    (ressalvas.length ? `<div style="margin-top:10px;padding:8px 12px;border-left:4px solid #f59e0b;background:rgba(245,158,11,.1);border-radius:6px;font-size:12px">⚠️ ${ressalvas.map(r => dest(_esc(r))).join('<br>⚠️ ')}</div>` : '') +
     (canLoaded ? '' : '<div style="font-size:11px;color:var(--text-light);margin-top:6px">⏳ Cancelamentos ainda carregando — o resumo será atualizado automaticamente.</div>');
 
   const wrap = _cmpEl('cmp-resultado');
   wrap.innerHTML =
-    panel('🧭 Resumo executivo — ' + L1 + ' × ' + L2, resumoHtml, 'padding:12px 16px', btn('cmpCopiarResumo', '📋 Copiar resumo')) +
+    panel('🧭 Resumo executivo — ' + K2 + ' × ' + K1, resumoHtml, 'padding:12px 16px', btn('cmpCopiarResumo', '📋 Copiar resumo')) +
     panel('📊 Indicadores comparativos', tabKpi) +
     `<div class="chart-grid" style="margin-bottom:16px">
       <div class="panel"><div class="panel-header"><span class="panel-title">💰 Faturamento por tipo (R$)</span></div><div class="panel-body"><div class="chart-wrap" style="height:230px"><canvas id="cmp-chart-tipo"></canvas></div></div></div>
@@ -9171,7 +9196,7 @@ function cmpExecutar(silencioso) {
   _cmpEl('cmp-empty').style.display = 'none';
   wrap.style.display = 'block';
   const pb = _cmpEl('cmp-pdf-btn'); if (pb) pb.style.display = 'inline-flex';
-  const sub = _cmpEl('cmp-sub'); if (sub) sub.textContent = L1 + ' × ' + L2;
+  const sub = _cmpEl('cmp-sub'); if (sub) sub.textContent = L2 + ' × ' + L1;
 
   if (typeof Chart !== 'undefined') {
     const opt = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtBRL(c.raw) } } },
@@ -9189,7 +9214,7 @@ function cmpExecutar(silencioso) {
 
 function cmpGerarPDF() {
   if (!_cmpUltimo) { toast('Execute uma comparação primeiro', '⚠️'); return; }
-  _pdfJanela('Relatório Executivo — Comparação de Períodos', _cmpLabel(_cmpUltimo.p1) + ' × ' + _cmpLabel(_cmpUltimo.p2), _cmpEl('cmp-resultado'));
+  _pdfJanela('Relatório Executivo — Comparação de Períodos', _cmpLabel(_cmpUltimo.p2) + ' × ' + _cmpLabel(_cmpUltimo.p1), _cmpEl('cmp-resultado'));
 }
 
 </script>
