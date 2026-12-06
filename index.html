@@ -1077,6 +1077,7 @@
       <div class="nav-sub" onclick="switchTab('fin-despesas',this)"><span class="nav-sub-dot">◉</span>Despesas</div>
       <div class="nav-sub" onclick="switchTab('fin-lucro',this)"><span class="nav-sub-dot">◉</span>Lucro</div>
       <div class="nav-sub" onclick="switchTab('fin-pagamentos',this)"><span class="nav-sub-dot">◉</span>Formas de Pagamento</div>
+      <div class="nav-sub" onclick="switchTab('fin-taxas',this)"><span class="nav-sub-dot">◉</span>Taxas da Maquininha</div>
     </div>
 
     <!-- ══ AGREGADORES ══ -->
@@ -2253,6 +2254,29 @@
 <div class="fin-placeholder-wrap" id="pag-empty"><div class="fin-ph-icon">💳</div><div class="fin-ph-title">Formas de Pagamento</div><div class="fin-ph-desc">Dados de <strong>BD_Recebimento</strong>.</div></div>
 </div>
     </div><!-- fecha tab-fin-pagamentos -->
+<!-- ════ ABA: TAXAS DA MAQUININHA ════ -->
+<div class="tab-pane" id="tab-fin-taxas">
+<div class="section-header"><div><div class="section-title">🏧 Taxas da Maquininha</div><div class="section-sub" id="tx-sub">Carregando...</div></div><div style="display:flex;gap:8px"><button class="btn btn-secondary" onclick="loadTaxas(true)">🔄</button><span class="badge badge-green" id="tx-badge" style="display:none">● BD_RTAXA</span></div></div>
+<div id="tx-filtros" style="display:none"><div class="filter-panel"><div class="filter-row">
+<div class="filter-group"><label class="filter-label">Ano</label><div class="filter-btns" id="tx-anos-btns"></div></div>
+<div class="filter-group"><label class="filter-label">Mês</label><div class="filter-btns" id="tx-meses-btns"></div></div>
+<button class="filter-btn" onclick="txReset()" style="align-self:flex-end">↺ Reset</button>
+</div></div></div>
+<div class="cards-grid" id="tx-kpis" style="display:none">
+<div class="kpi-card red"><div class="kpi-icon">🏧</div><div class="kpi-label">Taxa média nos cartões</div><div class="kpi-value" id="tx-kpi-media">—</div><div class="kpi-delta" id="tx-kpi-media-sub"></div></div>
+<div class="kpi-card"><div class="kpi-icon">💸</div><div class="kpi-label">Taxa paga (estimada)</div><div class="kpi-value" id="tx-kpi-rs">—</div><div class="kpi-delta" id="tx-kpi-rs-sub"></div></div>
+<div class="kpi-card"><div class="kpi-icon">💳</div><div class="kpi-label">Volume em cartões</div><div class="kpi-value" id="tx-kpi-vol">—</div><div class="kpi-delta" id="tx-kpi-vol-sub"></div></div>
+<div class="kpi-card"><div class="kpi-icon">🏛️</div><div class="kpi-label">Royalties lançados</div><div class="kpi-value" id="tx-kpi-roy">—</div><div class="kpi-delta" id="tx-kpi-roy-sub"></div></div>
+</div>
+<div class="chart-grid" id="tx-charts" style="display:none">
+<div class="panel"><div class="panel-header"><span class="panel-title">📊 Taxa paga por mês (R$) e taxa média (%)</span></div><div class="panel-body"><div class="chart-wrap" style="height:300px"><canvas id="tx-chart-mes"></canvas></div></div></div>
+<div class="panel"><div class="panel-header"><span class="panel-title">📈 Taxa % por tipo de cartão</span></div><div class="panel-body"><div class="chart-wrap" style="height:300px"><canvas id="tx-chart-forma"></canvas></div></div></div>
+</div>
+<div class="panel" id="tx-table-panel" style="display:none"><div class="panel-header"><span class="panel-title">📋 Por forma de pagamento</span><span class="badge badge-blue" id="tx-table-badge"></span></div><div class="panel-body" id="tx-table-wrap"></div></div>
+<div class="panel" id="tx-roy-panel" style="display:none"><div class="panel-header"><span class="panel-title">🏛️ Royalties — estimado (10% do bruto) × lançado nas despesas</span><span class="badge badge-blue" id="tx-roy-badge"></span></div><div class="panel-body" id="tx-roy-wrap"></div></div>
+<div id="tx-nota" style="display:none;font-size:11px;color:var(--text-mid);padding:4px 2px 18px;line-height:1.5"></div>
+<div class="fin-placeholder-wrap" id="tx-empty"><div class="fin-ph-icon">🏧</div><div class="fin-ph-title">Taxas da Maquininha</div><div class="fin-ph-desc">Dados de <strong>BD_RTAXA</strong>.</div></div>
+</div><!-- fecha tab-fin-taxas -->
     <!-- ════ ABA: WH-DETALHADO (restaurada) ════ -->
 <div class="tab-pane" id="tab-wh-detalhado">
 <div class="section-header">
@@ -2764,6 +2788,7 @@
     <div class="mob-vnd-item" onclick="mobFinGo('fin-despesas')"><span class="mob-vnd-dot"></span>Despesas</div>
     <div class="mob-vnd-item" onclick="mobFinGo('fin-lucro')"><span class="mob-vnd-dot"></span>Lucro</div>
     <div class="mob-vnd-item" onclick="mobFinGo('fin-caixa')"><span class="mob-vnd-dot"></span>Formas de Pagamento</div>
+    <div class="mob-vnd-item" onclick="mobFinGo('fin-taxas')"><span class="mob-vnd-dot"></span>Taxas da Maquininha</div>
   </div>
 </div>
 <div id="mob-agr-sheet" class="mob-sheet" onclick="mobAgrClose()">
@@ -3141,6 +3166,7 @@ function switchTab(tab, el) {
 
   // Lógica por aba
   if (tab === 'vnd-geral')          geralRender();
+  if (tab === 'fin-taxas' && typeof txRender === 'function') { if (!txLoaded) loadTaxas(false); else txRender(); }
   if (tab === 'agregadores' && !aggLoaded) loadAgregadores(false);
   if (VND_TABS.includes(tab) && !vndLoaded) loadVDVendas(false);
   if (tab === 'vnd-comparacao')     { if (typeof cmpInit === 'function') cmpInit(); }
@@ -4861,6 +4887,7 @@ const tabMeta = {
   'fin-despesas':       { title:'Despesas',                sub:'Lançamentos reais via Google Sheets' },
   'fin-lucro':          { title:'Lucro',                   sub:'Receita − Despesas — resultado operacional' },
   'fin-pagamentos':     { title:'Formas de Pagamento',     sub:'Distribuição de pagamentos — BD_Recebimento' },
+  'fin-taxas':          { title:'Taxas da Maquininha',     sub:'Taxa de cartão e royalties — BD_RTAXA' },
   'agregadores':        { title:'Agregadores',             sub:'TotalPass · WellHub — métricas por parceiro' },
   'cham-expirados':     { title:'Expirados',               sub:'Mensais, Trimestrais e Anuais vencidos' },
   'cham-inadimplencia': { title:'Inadimplência',           sub:'Ativos e expirados com pendência financeira' },
@@ -9217,6 +9244,195 @@ function cmpGerarPDF() {
   _pdfJanela('Relatório Executivo — Comparação de Períodos', _cmpLabel(_cmpUltimo.p2) + ' × ' + _cmpLabel(_cmpUltimo.p1), _cmpEl('cmp-resultado'));
 }
 
+</script>
+<script>
+// ═══ TAXAS DA MAQUININHA (BD_RTAXA) ═══
+const APPS_SCRIPT_TAXA_URL = APPS_SCRIPT_URL + '?sheet=BD_RTAXA';
+let txData = [], txLoaded = false, txAno = '', txMes = '', txChartMes = null, txChartForma = null, txRetry = 0;
+
+function txMesIdx(m) { return _MES_SEM_ACENTO.indexOf(_gNorm(m)); }
+function txMesNome(m) { const i = txMesIdx(m); return i < 0 ? String(m) : MESES_FULL_CNT[i].charAt(0).toUpperCase() + MESES_FULL_CNT[i].slice(1); }
+function txPct(v) { return (v * 100).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '%'; }
+// Taxa: o Sheets entrega fração (0,015 = 1,50%); texto "1,50%" também é aceito
+function txParseTaxa(raw) {
+  if (typeof raw === 'number') return raw > 1 ? raw / 100 : raw;
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s) return 0;
+  const n = parseFloat(s.replace('%', '').replace(/\./g, '').replace(',', '.')) || 0;
+  return s.includes('%') ? n / 100 : (n > 1 ? n / 100 : n);
+}
+function txIsCartao(f) { return _gNorm(f).includes('cart'); }
+function txTipo(f) { const n = _gNorm(f); const ss = n.includes('sem stone'); const cr = n.includes('cred'); return (cr ? 'Crédito' : 'Débito') + (ss ? ' SEM STONE' : ''); }
+
+async function loadTaxas(force) {
+  const sub = document.getElementById('tx-sub'); if (sub) sub.textContent = 'Conectando…';
+  try {
+    const resp = await fetch(APPS_SCRIPT_TAXA_URL + '&_t=' + Date.now(), {cache: 'no-store'});
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const json = await resp.json();
+    const rows = json.rows || [];
+    if (!rows.length) throw new Error('BD_RTAXA sem dados');
+    const keys = Object.keys(rows[0]);
+    const fk = re => keys.find(k => re.test(String(k).trim())) || '';
+    const kAno = fk(/^ano$/i), kMes = fk(/^m[eê]s$/i), kCat = fk(/categoria/i), kForma = fk(/forma/i),
+          kVal = fk(/^valor/i), kTx = fk(/^taxa/i), kRoy = fk(/royalt/i);
+    txData = rows.map(r => ({
+      ano: String(r[kAno] == null ? '' : r[kAno]).trim(),
+      mes: _gNorm(r[kMes]),
+      cat: String(r[kCat] || '').trim(),
+      forma: String(r[kForma] || '').trim(),
+      valor: parseVal(r[kVal]),
+      taxa: txParseTaxa(r[kTx]),
+      roy: parseVal(r[kRoy])
+    })).filter(r => r.ano && txMesIdx(r.mes) >= 0 && r.forma);
+    txLoaded = true;
+    document.getElementById('tx-badge').style.display = 'inline-block';
+    document.getElementById('tx-empty').style.display = 'none';
+    txFiltros(); txRender();
+    if (force) toast('BD_RTAXA: ' + txData.length + ' linhas', '🏧');
+  } catch (err) {
+    console.error('[Taxas]', err);
+    const s = document.getElementById('tx-sub'); if (s) s.textContent = 'Erro: ' + err.message;
+    toast('Erro BD_RTAXA: ' + err.message, '❌');
+  }
+}
+
+function txFiltros() {
+  const anos = [...new Set(txData.map(r => r.ano))].sort();
+  const meses = [...new Set(txData.filter(r => !txAno || r.ano === txAno).map(r => r.mes))].sort((a, b) => txMesIdx(a) - txMesIdx(b));
+  const st = a => 'filter-btn' + (a ? ' active' : '');
+  document.getElementById('tx-anos-btns').innerHTML = '<button class="' + st(txAno === '') + '" onclick="txSetAno(\'\')">Todos</button>' + anos.map(a => '<button class="' + st(txAno === a) + '" onclick="txSetAno(\'' + a + '\')">' + a + '</button>').join('');
+  document.getElementById('tx-meses-btns').innerHTML = '<button class="' + st(txMes === '') + '" onclick="txSetMes(\'\')">Todos</button>' + meses.map(m => '<button class="' + st(txMes === m) + '" onclick="txSetMes(\'' + m + '\')">' + txMesNome(m) + '</button>').join('');
+  document.getElementById('tx-filtros').style.display = 'block';
+}
+function txSetAno(a) { txAno = a; if (txMes && !txData.some(r => r.mes === txMes && (!a || r.ano === a))) txMes = ''; txFiltros(); txRender(); }
+function txSetMes(m) { txMes = m; txFiltros(); txRender(); }
+function txReset() { txAno = ''; txMes = ''; txFiltros(); txRender(); }
+
+// Royalties lançados na Base_Despesas: lançamento do mês M refere-se ao faturamento de M-1
+function txRoyaltiesLancados() {
+  const out = {};
+  (allRows || []).forEach(r => {
+    if (!/royalt/i.test(String(r[4] || '') + ' ' + String(r[3] || ''))) return;
+    const d = parseSheetDate(r[0]);
+    let a = parseInt(r[1], 10), mi = txMesIdx(r[2]);
+    if ((isNaN(a) || mi < 0) && d) { a = d.getFullYear(); mi = d.getMonth(); }   // colunas Ano/Mês mandam; a data só serve de reserva e para exibir
+    if (isNaN(a) || mi < 0) return;
+    let ra = a, rm = mi - 1; if (rm < 0) { rm = 11; ra = a - 1; }
+    const key = ra + '|' + _MES_SEM_ACENTO[rm];
+    if (!out[key]) out[key] = {valor: 0, data: null};
+    out[key].valor += parseVal(r[6]);
+    if (d && (!out[key].data || d > out[key].data)) out[key].data = d;
+  });
+  return out;
+}
+
+function txRender() {
+  if (!txLoaded) return;
+  const dados = txData.filter(r => (!txAno || r.ano === txAno) && (!txMes || r.mes === txMes));
+  if (!dados.length) return;
+  ['tx-kpis', 'tx-charts', 'tx-table-panel', 'tx-roy-panel', 'tx-nota'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = id === 'tx-kpis' ? 'grid' : 'block'; });
+  const sum = (arr, f) => arr.reduce((s, r) => s + f(r), 0);
+  const cart = dados.filter(r => txIsCartao(r.forma));
+  const total = sum(dados, r => r.valor);
+  const vol = sum(cart, r => r.valor);
+  const taxaRs = sum(cart, r => r.valor * r.taxa);
+  const media = vol ? taxaRs / vol : 0;
+  const volCr = cart.filter(r => txTipo(r.forma).startsWith('Crédito')), volDb = cart.filter(r => txTipo(r.forma).startsWith('Débito'));
+  const med = arr => { const v = sum(arr, r => r.valor); return v ? sum(arr, r => r.valor * r.taxa) / v : 0; };
+  const periodo = (txMes ? txMesNome(txMes) + '/' : '') + (txAno || 'todo o período');
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  set('tx-sub', 'Taxa cobrada pela maquininha sobre os cartões — ' + periodo + ' · BD_RTAXA');
+  set('tx-kpi-media', txPct(media));
+  set('tx-kpi-media-sub', 'Crédito ' + txPct(med(volCr)) + ' · Débito ' + txPct(med(volDb)));
+  set('tx-kpi-rs', fmtBRL(taxaRs));
+  set('tx-kpi-rs-sub', (total ? (taxaRs / total * 100).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '0,00') + '% de tudo que foi recebido');
+  set('tx-kpi-vol', fmtBRL(vol));
+  set('tx-kpi-vol-sub', (total ? (vol / total * 100).toFixed(1).replace('.', ',') : '0,0') + '% do total recebido (' + fmtBRL(total) + ')');
+
+  // ── Tabela por forma ──
+  const formaMap = {};
+  dados.forEach(r => { const f = r.forma; if (!formaMap[f]) formaMap[f] = {valor: 0, rs: 0}; formaMap[f].valor += r.valor; formaMap[f].rs += r.valor * r.taxa; });
+  const formas = Object.keys(formaMap).filter(f => formaMap[f].valor > 0).sort((a, b) => formaMap[b].rs - formaMap[a].rs || formaMap[b].valor - formaMap[a].valor);
+  const catPorForma = {}; dados.forEach(r => { (catPorForma[r.forma] = catPorForma[r.forma] || new Set()).add(r.cat); });
+  const th = 'style="text-align:right"';
+  const corTx = f => corForma(f);
+  const rows = formas.map(f => {
+    const m = formaMap[f]; const t = m.valor ? m.rs / m.valor : 0; const al = /sem stone/i.test(f);
+    return '<tr style="' + (al ? 'background:rgba(239,68,68,.07)' : '') + '"><td style="padding:9px 14px"><span style="width:10px;height:10px;border-radius:50%;background:' + corTx(f) + ';display:inline-block;margin-right:8px"></span>' + f + ' <span style="font-size:10px;color:var(--text-mid)">' + [...catPorForma[f]].join(' · ') + '</span></td>'
+      + '<td style="padding:9px 14px;font-family:var(--mono);text-align:right">' + fmtBRL(m.valor) + '</td>'
+      + '<td style="padding:9px 14px;font-family:var(--mono);text-align:right">' + (txIsCartao(f) ? txPct(t) : '—') + '</td>'
+      + '<td style="padding:9px 14px;font-family:var(--mono);text-align:right;color:' + (m.rs > 0 ? '#ef4444' : 'inherit') + '">' + (txIsCartao(f) ? fmtBRL(m.rs) : '—') + '</td></tr>';
+  }).join('');
+  const foot = '<tr style="background:var(--bg);font-weight:800"><td style="padding:10px 14px">TOTAL</td><td style="padding:10px 14px;font-family:var(--mono);text-align:right">' + fmtBRL(total) + '</td><td style="padding:10px 14px;font-family:var(--mono);text-align:right">' + txPct(media) + ' <span style="font-size:9px;font-weight:600">(cartões)</span></td><td style="padding:10px 14px;font-family:var(--mono);text-align:right;color:#ef4444">' + fmtBRL(taxaRs) + '</td></tr>';
+  document.getElementById('tx-table-wrap').innerHTML = '<div class="table-wrapper"><table><thead><tr><th>Forma de Recebimento</th><th ' + th + '>Valor bruto</th><th ' + th + '>Taxa média</th><th ' + th + '>Taxa paga (est.)</th></tr></thead><tbody>' + rows + foot + '</tbody></table></div>';
+  set('tx-table-badge', formas.length + ' formas');
+
+  // ── Séries mensais (respeitam o filtro de ano; o filtro de mês não se aplica aos gráficos) ──
+  const serie = txData.filter(r => !txAno || r.ano === txAno);
+  const porMes = {};
+  serie.forEach(r => {
+    const k = r.ano + '|' + r.mes; if (!porMes[k]) porMes[k] = {ano: r.ano, mes: r.mes, vol: 0, rs: 0, tipos: {}};
+    if (txIsCartao(r.forma)) {
+      porMes[k].vol += r.valor; porMes[k].rs += r.valor * r.taxa;
+      const t = txTipo(r.forma); const o = porMes[k].tipos[t] = porMes[k].tipos[t] || {v: 0, rs: 0}; o.v += r.valor; o.rs += r.valor * r.taxa;
+    }
+  });
+  const meses = Object.values(porMes).sort((a, b) => (a.ano - b.ano) || (txMesIdx(a.mes) - txMesIdx(b.mes)));
+  const lbl = meses.map(m => txMesNome(m.mes).slice(0, 3) + '/' + String(m.ano).slice(2));
+  if (txChartMes) txChartMes.destroy();
+  txChartMes = new Chart(document.getElementById('tx-chart-mes'), {
+    data: {labels: lbl, datasets: [
+      {type: 'bar', label: 'Taxa paga (R$)', data: meses.map(m => +m.rs.toFixed(2)), backgroundColor: '#ef4444cc', borderRadius: 4, yAxisID: 'y'},
+      {type: 'line', label: 'Taxa média (%)', data: meses.map(m => m.vol ? +(m.rs / m.vol * 100).toFixed(2) : 0), borderColor: '#1e6fe8', backgroundColor: '#1e6fe8', tension: .25, pointRadius: 3, yAxisID: 'y1'}]},
+    options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {position: 'bottom'}, tooltip: {callbacks: {label: c => c.dataset.label + ': ' + (c.dataset.yAxisID === 'y1' ? c.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2}) + '%' : fmtBRL(c.parsed.y))}}},
+      scales: {y: {beginAtZero: true, position: 'left', ticks: {callback: v => 'R$' + v.toLocaleString('pt-BR')}}, y1: {beginAtZero: true, position: 'right', grid: {drawOnChartArea: false}, ticks: {callback: v => v + '%'}}}}
+  });
+  const tiposAll = ['Crédito', 'Débito', 'Crédito SEM STONE', 'Débito SEM STONE'];
+  const corT = {'Crédito': '#1e6fe8', 'Débito': '#0ea5e9', 'Crédito SEM STONE': '#f97316', 'Débito SEM STONE': '#ef4444'};
+  if (txChartForma) txChartForma.destroy();
+  txChartForma = new Chart(document.getElementById('tx-chart-forma'), {
+    type: 'line',
+    data: {labels: lbl, datasets: tiposAll.map(t => ({label: t, data: meses.map(m => (m.tipos[t] && m.tipos[t].v) ? +(m.tipos[t].rs / m.tipos[t].v * 100).toFixed(2) : null), borderColor: corT[t], backgroundColor: corT[t], tension: .25, pointRadius: 3, spanGaps: true}))},
+    options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {position: 'bottom'}, tooltip: {callbacks: {label: c => c.dataset.label + ': ' + (c.parsed.y == null ? '—' : c.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2}) + '%')}}},
+      scales: {y: {beginAtZero: true, ticks: {callback: v => v + '%'}}}}
+  });
+
+  // ── Royalties: estimado × lançado ──
+  const lanc = txRoyaltiesLancados();
+  const refs = {};
+  dados.forEach(r => { const k = r.ano + '|' + r.mes; if (!refs[k]) refs[k] = {ano: r.ano, mes: r.mes, bruto: 0, roy: 0}; refs[k].bruto += r.valor; refs[k].roy += r.roy; });
+  const lista = Object.values(refs).sort((a, b) => (a.ano - b.ano) || (txMesIdx(a.mes) - txMesIdx(b.mes)));
+  let sEst = 0, sLan = 0, nLan = 0;
+  const fmtD = d => d ? d.toLocaleDateString('pt-BR') : '—';
+  const linhas = lista.map(x => {
+    const l = lanc[x.ano + '|' + x.mes]; sEst += x.roy;
+    let dif = '—', cor = 'inherit';
+    if (l) { sLan += l.valor; nLan++; const d = l.valor - x.roy; dif = (d >= 0 ? '+' : '−') + fmtBRL(Math.abs(d)).replace('R$ ', 'R$ '); cor = Math.abs(d) > x.roy * 0.015 ? '#f59e0b' : 'var(--text-mid)'; }
+    return '<tr><td style="padding:9px 14px">' + txMesNome(x.mes) + '/' + x.ano + '</td>'
+      + '<td style="padding:9px 14px;font-family:var(--mono);text-align:right">' + fmtBRL(x.bruto) + '</td>'
+      + '<td style="padding:9px 14px;font-family:var(--mono);text-align:right">' + fmtBRL(x.roy) + '</td>'
+      + '<td style="padding:9px 14px;text-align:center">' + (l ? fmtD(l.data) : '<span style="color:var(--text-mid)">não lançado</span>') + '</td>'
+      + '<td style="padding:9px 14px;font-family:var(--mono);text-align:right">' + (l ? fmtBRL(l.valor) : '—') + '</td>'
+      + '<td style="padding:9px 14px;font-family:var(--mono);text-align:right;color:' + cor + '">' + dif + '</td></tr>';
+  }).join('');
+  const estComLanc = lista.reduce((s, x) => s + (lanc[x.ano + '|' + x.mes] ? x.roy : 0), 0);
+  const dTot = sLan - estComLanc;
+  const rfoot = '<tr style="background:var(--bg);font-weight:800"><td style="padding:10px 14px">TOTAL</td><td style="padding:10px 14px;font-family:var(--mono);text-align:right">' + fmtBRL(lista.reduce((s, x) => s + x.bruto, 0)) + '</td><td style="padding:10px 14px;font-family:var(--mono);text-align:right">' + fmtBRL(sEst) + '</td><td></td><td style="padding:10px 14px;font-family:var(--mono);text-align:right">' + fmtBRL(sLan) + '</td><td style="padding:10px 14px;font-family:var(--mono);text-align:right">' + (nLan ? (dTot >= 0 ? '+' : '−') + fmtBRL(Math.abs(dTot)) : '—') + '</td></tr>';
+  document.getElementById('tx-roy-wrap').innerHTML = '<div class="table-wrapper"><table><thead><tr><th>Mês do faturamento</th><th ' + th + '>Valor bruto</th><th ' + th + '>Royalty estimado (10%)</th><th style="text-align:center">Lançado em</th><th ' + th + '>Valor lançado</th><th ' + th + '>Diferença</th></tr></thead><tbody>' + linhas + rfoot + '</tbody></table></div>';
+  set('tx-roy-badge', nLan + ' de ' + lista.length + ' meses lançados');
+  set('tx-kpi-roy', fmtBRL(sLan));
+  set('tx-kpi-roy-sub', nLan ? 'Estimado nesses meses: ' + fmtBRL(estComLanc) : (allRows && allRows.length ? 'Nenhum lançamento no período' : 'Aguardando Base_Despesas…'));
+  set('tx-nota', '');
+  const nota = document.getElementById('tx-nota');
+  nota.innerHTML = '<strong>Como ler:</strong> a <em>taxa paga</em> é estimada como Valor bruto × Taxa % da BD_RTAXA (a taxa já vem arredondada em 2 casas, então o R$ pode variar alguns centavos). Só cartões têm taxa; PIX, dinheiro, TotalPass e WellHub entram como 0%. '
+    + 'O royalty estimado é 10% do valor bruto do mês; o valor lançado é o do dia 15 do mês seguinte na Base_Despesas (boleto real), por isso a diferença não é erro.';
+  if (!(allRows && allRows.length) && txRetry < 10) { txRetry++; setTimeout(txRender, 2500); }
+}
+
+document.addEventListener('DOMContentLoaded', function () { try { loadTaxas(false); } catch (e) { console.error('[Taxas init]', e); } });
 </script>
 </body>
 </html>
